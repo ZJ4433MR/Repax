@@ -1,0 +1,114 @@
+\section{Theoretical Analysis}
+\label{sec:theory}
+We first characterize the displacement required to remove a discrepancy in cross-covariance under the first-reveal constraint. We then analyze the maps that \method actually applies, including their projections and the resulting changes in the evaluation metrics. All population calculations fix the observed context, and calculations for a fitted map also condition on its probes unless the expectation explicitly includes probe randomness.
+
+\subsection{Minimum displacement for cross-covariance agreement}
+Let \(b=B-\E_P B\) and \(c=C-\E_R C\) be the centred first reveals on the two routes. Write \(A=\E_P bb^\top\), \(F=\E_R cc^\top\), and
+\(\Delta=\operatorname{Cov}_{P}(B,C)-\operatorname{Cov}_{R}(B,C)\).
+Both cross-covariances use \(B\) as the row coordinate. Under square-integrable second-block displacements \(u\) and \(v\), the new discrepancy is exactly
+\begin{equation}
+ \Delta^\star=\Delta+\mathcal L(u,v),
+ \qquad \mathcal L(u,v)=\E_P[bu^\top]-\E_R[vc^\top].
+ \label{eq:momentlin}
+\end{equation}
+Each response is linear because its complementary block is fixed.
+
+\begin{Proposition}[Minimum displacement under complementary reveals]
+\label{prop:cost}
+Let \(\lambda_i\) and \(\nu_j\) be the eigenvalues of \(A\) and \(F\), and let \(\widetilde\Delta\) denote \(\Delta\) in the corresponding left and right eigenbases. The minimum of \(\E_P\norm{u}^2+\E_R\norm{v}^2\) subject to \(\Delta^\star=0\) is
+\begin{equation}
+ J_*=\sum_{\lambda_i+\nu_j>0}
+              \frac{|\widetilde\Delta_{ij}|^2}{\lambda_i+\nu_j}.
+ \label{eq:mincost}
+\end{equation}
+A minimum-energy pair is \(u_*=-T^\top b\), \(v_*=Tc\), where \(AT+TF=\Delta\) and \(T\) has zero coordinates on the null space of the Sylvester operator. The displacements are unique as \(L^2\) equivalence classes. Targeting a fraction \(\alpha\Delta\) in Equation~\eqref{eq:momentlin} costs \(\alpha^2 J_*\).
+\end{Proposition}
+
+\begin{proof}
+On the direct sum of the two displacement spaces, with their usual \(L^2\) inner products, \(\mathcal L^*T=(T^\top b,-Tc)\). Hence \(\mathcal L\mathcal L^*T=AT+TF\). If \(\lambda_i+\nu_j=0\), both first-reveal projections vanish almost surely, so both contributions to \(\widetilde\Delta_{ij}\) vanish. For the remaining entries set \(\widetilde T_{ij}=\widetilde\Delta_{ij}/(\lambda_i+\nu_j)\). This gives a feasible displacement \(-\mathcal L^*T\). Any other feasible displacement differs by an element of \(\ker\mathcal L\), which is orthogonal to \(\mathcal L^*T\). The squared norm of the minimum-energy displacement is \(\langle T,\Delta\rangle_F\). The diagonal form gives Equation~\eqref{eq:mincost}, and linear scaling gives the fractional result.
+\end{proof}
+
+The proposition explains the first-reveal response term in Equation~\eqref{eq:affine}: linear dependence on the first reveal is sufficient for the smallest squared displacement in the isolated cross-covariance problem, even if arbitrary nonlinear displacements are allowed. The full fit in Equation~\eqref{eq:fit} combines this response with kernel and score directions and applies finite displacement budgets.
+
+Equation~\eqref{eq:mincost} also describes how the two routes share the correction. For a single eigen-coordinate with \(\lambda_i+\nu_j>0\), the two minimum-energy contributions to \(\mathcal L(u_*,v_*)\) are
+\[
+ -\frac{\lambda_i}{\lambda_i+\nu_j}\,\widetilde\Delta_{ij}
+ \quad\text{and}\quad
+ -\frac{\nu_j}{\lambda_i+\nu_j}\,\widetilde\Delta_{ij}.
+\]
+The route with more first-reveal variance in the relevant direction supplies more of the covariance change. If only one of the two eigenvalues is positive, that route supplies the entire change in this coordinate. A location shift contributes nothing to this calculation because it is multiplied by a centred reveal in Equation~\eqref{eq:momentlin}. Low variance in both routes raises the displacement cost for a given nonzero discrepancy. Targeting a fraction of the discrepancy reduces that cost quadratically, which motivates the partial covariance target in Equation~\eqref{eq:fit}.
+
+\begin{Proposition}[Cross-covariance bounds under shape budgets]
+\label{prop:budget}
+Suppose that \(u\) and \(v\) stay within distances \(\xi_P\) and \(\xi_R\) of fixed direction-specific vectors, respectively. Then for any nonzero matrix \(T\),
+\begin{equation}
+ \norm{\Delta^\star}_F\ge
+ \frac{\pos{|\langle T,\Delta\rangle_F|-
+             \xi_P\E_P\norm{T^\top b}-\xi_R\E_R\norm{Tc}}}{\norm{T}_F}.
+ \label{eq:support}
+\end{equation}
+Removing a fraction \(\alpha\) of \(\Delta\) also requires \(\alpha^2J_*\le \xi_P^2+\xi_R^2\).
+\end{Proposition}
+
+\begin{proof}
+Subtract the two fixed vectors from the displacements, which leaves Equation~\eqref{eq:momentlin} unchanged because \(b,c\) have mean zero. The magnitude of the response along \(T\) is at most \(\xi_P\E_P\norm{T^\top b}+\xi_R\E_R\norm{Tc}\) by Cauchy--Schwarz. The Frobenius dual bound and reverse triangle inequality give Equation~\eqref{eq:support}. The centred-by-constant displacement has cost at most \(\xi_P^2+\xi_R^2\), so Proposition~\ref{prop:cost} gives the second claim.
+\end{proof}
+
+For the final maps, the composition \(\Pi_r\circ\Pi_{0.085s}\) is nonexpansive. Thus \(u^\star\) stays within \(0.035s\) of the image of the fixed location vector \(\Pi_{0.085s}(\ell)\) under this composition. This shape radius controls the contribution of the displacement to cross-covariance, since a common translation cancels from Equation~\eqref{eq:momentlin}.
+
+\subsection{Finite-step changes in the evaluation discrepancy}
+Let \(a\) be the original difference between two sampled rows and \(w\) the difference between their actual, clipped displacements. For a Gaussian kernel at bandwidth \(\sigma\), set
+\begin{align}
+ k_0 &= \exp\!\left(-\norm a^2/(2\sigma^2)\right), \qquad
+ z_{aw}=\big(\langle a,w\rangle+\norm w^2/2\big)/\sigma^2,\\
+ K_\star &= \exp\!\left(-\pos{\norm a-\norm w}^2/(2\sigma^2)\right).
+\end{align}
+The pointwise kernel increment \(\delta k_\sigma\) satisfies
+\begin{equation}
+ -k_0 z_{aw}\ \le\ \delta k_\sigma\
+ \le -k_0 z_{aw}+\tfrac12 K_\star z_{aw}^2 .
+ \label{eq:kernelbounds}
+\end{equation}
+Indeed, the new kernel value is \(k_0 e^{-z_{aw}}\). Its first-order Taylor remainder is nonnegative and bounded by \(\max(k_0,k_0e^{-z_{aw}})z_{aw}^2/2\). The reverse triangle inequality bounds that maximum by \(K_\star\).
+
+For route pair \(X,Y\), let \(L_{XY}\) and \(U_{XY}\) be the averages of the lower and upper bounds in Equation~\eqref{eq:kernelbounds}, first over the three bandwidths, and then over the same index pairs as the evaluation statistic. Write \(B_{XY}=U_{XX}+U_{YY}-2L_{XY}\), taking the displacement of \(Q\) to be zero. Expanding the three kernel expectations gives
+\begin{equation}
+ \Delta D_{\mathrm{dir}}\le \frac12(B_{PQ}+B_{RQ}),\qquad
+ \Delta D_{\mathrm{ord}}\le B_{PR}.
+ \label{eq:descend}
+\end{equation}
+Negative right-hand sides certify the corresponding decreases for the evaluated ensemble. The same result holds for population expectations when the bounds are integrable and the pair is drawn from independent rows. The finite-sample inequality is deterministic, with no independence assumption needed to apply it to a given ensemble. In a \(P\) versus \(R\) pair, the squared difference of displacements is the sum of their squared norms because they act in complementary coordinates.
+
+Equation~\eqref{eq:descend} can be read by following the kernel pairs used to compute the discrepancy. Moving a cross-ensemble pair closer increases its kernel value and tends to lower the discrepancy through the term \(-2L_{XY}\). Moving a within-ensemble pair closer increases its kernel value with the opposite sign. The aggregate certificate therefore accounts for changes in within-ensemble spread as well as cross-ensemble separation. It uses the final projected displacements, so it can be computed directly on the same rows as the reported statistic. A nonnegative upper bound leaves the sign of the observed change undetermined.
+
+\subsection{Prediction-score bounds}
+Let \(y_i=x_i+u_i^\star\) denote corrected predictions after a fixed true reveal, with \(n\ge2\) and \(p\) output coordinates. Write \(R_d=\min(r,0.085s)\), \(\xi_d=0.035s\), and define \(c_d=1\) for ES and \(c_d=p^{-1/2}\) for CRPS. Here \(R_d\) and \(\xi_d\) refer to one reveal direction. For any outcome \(t\),
+\begin{equation}
+ |S_d(y,t)-S_d(x,t)|
+ \ \le\ c_d \min\!\left(2R_d,\ R_d+\xi_d\sqrt{\frac{n}{2(n-1)}}\right).
+ \label{eq:predictbound}
+\end{equation}
+To prove the first bound, the outcome term in Equation~\eqref{eq:score} changes in magnitude by at most \(n^{-1}\sum_i d(x_i,y_i)\). The change of the ensemble-distance term is at most the same amount, since each displacement appears in \(n-1\) pairs. Further, the distance between any two displacements cancels their shared location component. Write \(u_i^\star=\ell^\star+e_i\) with \(\norm{e_i}\le\xi_d\), which follows from nonexpansiveness as above. Use
+\[
+ \sum_{i<j}\norm{e_i-e_j}^2=n\sum_i\norm{e_i-\bar e}^2\le n^2\xi_d^2
+\]
+and Cauchy--Schwarz to bound the change in the ensemble-distance term by
+\[c_d\xi_d\sqrt{n/[2(n-1)]}.\] For coordinate-averaged distance, \(d(x,y)\le\norm{x-y}/\sqrt p\), giving the stated constants. The bound acts on the absolute score scale of the query. We estimate relative score changes separately on real held-out outcomes.
+
+\subsection{Preservation under centre agreement}
+\begin{Proposition}[Preservation under antithetic centre agreement]
+\label{prop:keep}
+If \(G^{-1}\sum_g d_g=0\), the two maps return their inputs row by row. Under compatibility, correct replay, and independent identically distributed quartet differences with finite covariance \(\Sigma\), each final displacement satisfies
+\begin{equation}
+ \E_{\mathrm{probe}}\norm{u^\star}^2
+ \le \E_{\mathrm{probe}} r^2=\operatorname{tr}(\Sigma)/G .
+ \label{eq:preserve}
+\end{equation}
+\end{Proposition}
+
+\begin{proof}
+For a zero radius the projection is identically zero. Under compatibility, the direct and sequential means coincide in each second block. Equation~\eqref{eq:replay} therefore gives \(\E d_g=0\), and independence across groups gives the stated second moment of the average. Since \(\norm{u^\star}\le r\) on every row for every probe realization, the same upper bound applies even though the fitted coefficients depend on the probes.
+\end{proof}
+
+For example, the zero-radius condition holds for compatible affine simulators in which the noise enters the direct draw and the replay affinely, because the antithetic group averages remove the linear terms. More generally, Equation~\eqref{eq:preserve} controls average squared displacement as independent groups are added. The experiment uses eight groups. With the kernel in Equation~\eqref{eq:kernel}, the squared feature displacement under a shift \(v\) is at most \(7\norm v^2/(4h^2)\). Under compatibility, coupling the corrected and original rows and applying Jensen's inequality consequently yields \(D(P^\star,Q),D(R^\star,Q)\le 7r^2/(4h^2)\) and \(D(P^\star,R^\star)\le 7r^2/h^2\). The bounds apply to the population laws at fixed positive \(h\).
+

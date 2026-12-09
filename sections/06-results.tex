@@ -1,0 +1,298 @@
+\section{Experiments and Results}
+\label{sec:results}
+\subsection{Datasets, checkpoints, and masks}
+The primary comparison uses two CSDI checkpoints on each of two datasets. French12 contains the daily value-weighted returns of 12 industry portfolios \cite{french}. The test split has 149 windows of 32 trading days from January 2007 through December 2025. Returns are converted from percentages before applying the training normalization from 1963--2001. ETTh1 is an hourly electricity transformer benchmark \cite{informer,ettdata}. We use 90 windows of 32 hours from the held-out rows \([11520,14400)\), with normalization computed from the first 8640 rows. A transfer evaluation uses one released PriSTI checkpoint and AQI36, with 80 windows of 36 hours from June, September, and December 2014 and March 2015. The air-quality preprocessing follows the checkpoint setup, with interpolation using only values visible to the current query. Native missing values are excluded from both target blocks and from scoring.
+
+Each date window is evaluated under three mask families. Random masking selects half the coordinates and assigns them to two blocks by shuffling and splitting. A temporal gap uses a contiguous half-window shared by all channels, with consecutive halves forming the target blocks. Channel masking selects approximately half the channels and divides them into two groups of fully withheld channels. Masks are shared across checkpoints for a given date and family. The resulting panel consists of 894 French12, 540 ETTh1, and 240 AQI36 tasks, for 1674 paired tasks over 319 windows. A task is one window, mask, and checkpoint combination (Table~\ref{tab:panel}).
+
+\begin{table}[htbp]
+\caption{Study panel by dataset. Each checkpoint was evaluated with random, temporal-gap, and channel masks in every test window. AQI36 uses four disjoint test months.}
+\label{tab:panel}
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llllrrr}
+\toprule
+Dataset & Sampler & Test dates & Window length & Windows & Checkpoints & Tasks \\
+\midrule
+French12 & CSDI & 3 Jan. 2007--12 Dec. 2025 & 32 trading days & 149 & 2 & 894 \\
+ETTh1 & CSDI & 24 Oct. 2017--20 Feb. 2018 & 32 h & 90 & 2 & 540 \\
+AQI36 & PriSTI & \shortstack[l]{Jun., Sep., Dec. 2014;\\Mar. 2015} & 36 h & 80 & 1 & 240 \\
+\midrule
+\textbf{Total} & --- & --- & --- & \(319\) & \(5\) & \(1{,}674\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Paired sampling and date-block inference}
+For each task, \method is fitted once from the 32 probe rows in Section~\ref{sec:method}. An independent evaluation stream generates a joint parent ensemble, the direct reference \(Q\), both sequential ensembles, and both true-reveal forecast ensembles. The sequential orders take their first reveals from the parent ensemble. The sequential second-block simulations share the direct reference's same-row stream. The true-reveal forecasts have their own streams for each order. Applying \method to these same second-block samples gives the paired comparison with the unmodified sampler, denoted B0. CSDI uses 128 samples per route and 50 reverse steps. PriSTI uses 64 samples per route and 100 reverse steps.
+
+For each target mask and dataset, the bandwidth \(h\) is estimated using training windows in the same target coordinates. We draw 512 windows with replacement, pair the two halves of the draw, and take the median of the pairwise distances. For this bandwidth computation only, native missing AQI36 entries are set to zero after standardization, following the training-window preprocessing. The bandwidth is fixed before measuring the evaluation discrepancies.
+
+The per-dataset means weight the masks and checkpoints equally after averaging over dates. The primary CSDI summary weights French12 and ETTh1 equally. For the discrepancies, the reported absolute differences are differences of these means, in units of \(10^{-6}\). Relative reductions are computed from the aggregated means. For predictive scores, the relative change is formed within each dataset before taking the equal-dataset average.
+
+Uncertainty is estimated from 10,000 paired circular date-block bootstrap resamples \cite{politisromano}, with block lengths of six dates for French12, five for ETTh1, and four for AQI36. The AQI36 resampling stays within each test month. All observations for a selected date, including both reveal directions, are kept together. We use two-sided 95\% percentile intervals and assess accuracy against an operational tolerance of a 1\% increase in each of the four relative scores. The analysis targets the fixed checkpoints and evaluated date splits. The AQI36 evaluation is descriptive because only one released checkpoint is available and its selection history cannot be fully reconstructed.
+
+\subsection{Agreement with the direct route and between orders}
+\label{sec:mainresults}
+Table~\ref{tab:mainresults} summarizes the primary comparison. On French12, \method reduced the sequential-to-direct discrepancy by 49.01\% and the between-order discrepancy by 61.11\%. On ETTh1, the corresponding reductions were 44.27\% and 44.54\%. The paired CSDI summary decreased from 993.26 to 538.34 for \(10^6 D_{\mathrm{dir}}\) and from 1798.61 to 926.65 for \(10^6D_{\mathrm{ord}}\), equivalent to 45.80\% and 48.48\% reductions. The paired absolute changes were \(-454.92\) (95\% interval \([-537.76,-389.32]\)) and \(-871.96\) (\([-1002.49,-758.82]\)). These two reductions show that the corrected sequential laws moved closer to the direct reference on average and also became closer to one another.
+
+\begin{table}[htbp]
+\caption{Primary CSDI comparison of B0 with B0 plus Confluence. The CSDI mean weights French12 and ETTh1 equally. Signed changes are Confluence minus B0, so negative changes favour Confluence. Intervals are paired 95\% date-block bootstrap intervals.}
+\label{tab:mainresults}
+\centering
+\par\noindent\textbf{(a) Path discrepancies (\(\times 10^{-6}\))}\par\smallskip
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrr}
+\toprule
+Dataset & Discrepancy & B0 & B0 + Confluence & Reduction (\%) & \shortstack[c]{Paired change\\[0pt]95\% CI} \\
+\midrule
+French12 & \(D_{\mathrm{dir}}\) & \(641.29\) & \(326.96\) & \(49.01\) & \shortstack[r]{\(-314.32\)\\\([-464.61,\,-206.53]\)} \\
+ & \(D_{\mathrm{ord}}\) & \(855.55\) & \(332.77\) & \(61.11\) & \shortstack[r]{\(-522.78\)\\\([-725.32,\,-368.91]\)} \\
+ETTh1 & \(D_{\mathrm{dir}}\) & \(1{,}345.23\) & \(749.73\) & \(44.27\) & \shortstack[r]{\(-595.51\)\\\([-668.88,\,-528.79]\)} \\
+ & \(D_{\mathrm{ord}}\) & \(2{,}741.67\) & \(1{,}520.54\) & \(44.54\) & \shortstack[r]{\(-1{,}221.13\)\\\([-1{,}397.59,\,-1{,}061.20]\)} \\
+\midrule
+\textbf{CSDI mean} & \(D_{\mathrm{dir}}\) & \(993.26\) & \(538.34\) & \(45.80\) & \shortstack[r]{\(-454.92\)\\\([-537.76,\,-389.32]\)} \\
+ & \(D_{\mathrm{ord}}\) & \(1{,}798.61\) & \(926.65\) & \(48.48\) & \shortstack[r]{\(-871.96\)\\\([-1{,}002.49,\,-758.82]\)} \\
+\bottomrule
+\end{tabular}
+\par\smallskip\noindent\textbf{(b) Relative score changes (\%)}\par\smallskip
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{lrrrr}
+\toprule
+Dataset & ES \(B\!\to\!C\) & ES \(C\!\to\!B\) & CRPS \(B\!\to\!C\) & CRPS \(C\!\to\!B\) \\
+\midrule
+French12 & \shortstack[r]{\(-0.396\)\\\([-0.632,\,-0.209]\)} & \shortstack[r]{\(-0.214\)\\\([-0.337,\,-0.085]\)} & \shortstack[r]{\(-0.272\)\\\([-0.373,\,-0.184]\)} & \shortstack[r]{\(-0.187\)\\\([-0.266,\,-0.091]\)} \\
+ETTh1 & \shortstack[r]{\(-1.096\)\\\([-1.513,\,-0.667]\)} & \shortstack[r]{\(-0.874\)\\\([-1.236,\,-0.532]\)} & \shortstack[r]{\(-1.140\)\\\([-1.557,\,-0.701]\)} & \shortstack[r]{\(-0.804\)\\\([-1.187,\,-0.427]\)} \\
+\midrule
+\textbf{CSDI mean} & \shortstack[r]{\(-0.746\)\\\([-0.979,\,-0.502]\)} & \shortstack[r]{\(-0.544\)\\\([-0.735,\,-0.358]\)} & \shortstack[r]{\(-0.706\)\\\([-0.922,\,-0.479]\)} & \shortstack[r]{\(-0.495\)\\\([-0.692,\,-0.300]\)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{An ETTh1 window with a temporal gap}
+\label{sec:real-window}
+Figure~\ref{fig:real-window} shows the 14--15 January 2018 ETTh1 window for checkpoint \texttt{ett0}. We display oil temperature from a 32-hour window, with the 16-hour gap divided at the boundary between hours 20 and 21. The observed trace supplies the common context. The plotted medians and central 90\% intervals summarize the two sequential joint ensembles. Each order uses a sampled first reveal, and the held-out measurements in the gap are shown for visual reference.
+
+The effect of preserving the first reveal is visible on opposite halves of the gap. In the \(B\)-first order the first-half band is identical before and after correction. In the \(C\)-first order the second-half band is identical. For example, near hour 23 the corrected \(B\)-first median moved toward the \(C\)-first median while the latter stayed fixed. The curves show coordinate-wise summaries of one channel. The between-order discrepancy is computed on the full multivariate completions, using all the masked coordinates. In this window its signed off-diagonal estimate fell from \(849.4\times10^{-6}\) to \(-295.2\times10^{-6}\). As discussed in Section~\ref{sec:problem}, the off-diagonal estimate can be negative even though the population squared discrepancy is nonnegative. The aggregate result in Table~\ref{tab:mainresults} summarizes the changes across the test panel.
+
+\begin{figure}[htbp]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics[width=\linewidth]{ett0-062-real-comparison.pdf}
+\end{adjustwidth}
+\caption{Oil temperature in a 32-hour ETTh1 test window with a temporal gap, before and after Confluence. Each reveal order has 128 sequential draws with checkpoint \texttt{ett0}. The shaded intervals span the 5th to 95th percentiles within each order. The vertical dashed line separates \(B\) from \(C\). The displayed \(\widehat D_{\mathrm{ord}}\) is the signed off-diagonal estimate on the full multivariate completion.}
+\label{fig:real-window}
+\end{figure}
+
+\subsection{Prediction after true reveals}
+The ES fell by 0.75\% after revealing \(B\) and by 0.54\% after revealing \(C\) in the CSDI summary. The corresponding relative changes were \(-0.746\%\) (95\% interval \([-0.979\%,-0.502\%]\)) and \(-0.544\%\) (\([-0.735\%,-0.358\%]\)). Coordinate-averaged CRPS fell by 0.71\% and 0.50\%, with respective intervals of \([-0.922\%,-0.479\%]\) and \([-0.692\%,-0.300\%]\) for the signed relative changes. The four upper endpoints were below the 1\% tolerance and below zero. At the dataset level, the four point-score reductions ranged from 0.19\% to 0.40\% on French12 and from 0.80\% to 1.14\% on ETTh1. Figure~\ref{fig:intervals} shows the dataset-level reductions and their paired intervals.
+
+\begin{figure}[!t]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics[width=\linewidth]{paired-results.pdf}
+\end{adjustwidth}
+\caption{Paired reductions in path discrepancies and true-reveal prediction scores for CSDI on French12 and ETTh1. The left panel reports absolute decreases in squared kernel discrepancies in units of \(10^{-6}\). The right panel reports relative decreases in the energy score (ES) and continuous ranked probability score (CRPS) for each reveal order. Whiskers denote paired 95\% date-block bootstrap intervals.}
+\label{fig:intervals}
+\end{figure}
+
+\input{sections/06a-masks}
+
+\subsection{Comparison with independent location and scale corrections}
+We tested whether aligning the first two marginal moments of the second block was sufficient to improve path agreement. For each of the 1,434 CSDI tasks and each reveal order, we used the first 32 ordinary direct and sequential completions to estimate coordinate-wise means \(\bar q\) and \(\bar z\), respectively, and standard deviations \(s_q\) and \(s_z\) for the second block. The location correction applied \(x\mapsto x+\bar q-\bar z\). The location and scale correction applied \(x\mapsto\bar q+(s_q/s_z)\odot(x-\bar z)\), where the ratio and product are coordinate-wise and the ratio is set to one when \(s_z\le 10^{-12}\). Both corrections left the first block fixed and used no replay probes or displacement constraints.
+
+We compared all methods on the remaining 96 rows per route. For prediction after a true reveal, we used the separate ensemble of 128 draws per direction. \method retained its original fit from 32 replay probes. Table~\ref{tab:ordinary-moments} reports relative changes from B0 and paired date-block intervals.
+
+\begin{table}[htbp]
+\centering
+\caption{Independent location and scale corrections on French12 and ETTh1. Entries are signed percentage changes from B0 with paired 95\% date-block bootstrap intervals. Negative values indicate smaller discrepancies or scores. Path discrepancies and full-vector scores use the held-out joint ensembles. True-reveal scores use the separate conditional prediction ensembles.}
+\label{tab:ordinary-moments}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lccc}
+\toprule
+Measure & Mean shift & Mean and scale & Confluence \\
+\midrule
+\multicolumn{4}{l}{\textit{Path agreement}} \\
+\(D_{\mathrm{dir}}\) & \shortstack{\(8.50\)\\\(\scriptstyle[-6.98,\,29.53]\)} & \shortstack{\(-11.91\)\\\(\scriptstyle[-35.36,\,19.42]\)} & \shortstack{\(-46.03\)\\\(\scriptstyle[-54.59,\,-39.07]\)} \\
+\addlinespace[1.5pt]
+\(D_{\mathrm{ord}}\) & \shortstack{\(12.40\)\\\(\scriptstyle[-7.98,\,42.11]\)} & \shortstack{\(1.81\)\\\(\scriptstyle[-19.79,\,32.50]\)} & \shortstack{\(-48.46\)\\\(\scriptstyle[-54.48,\,-43.39]\)} \\
+\addlinespace[3pt]
+\multicolumn{4}{l}{\textit{Full-vector prediction}} \\
+ES, \(B\) first & \shortstack{\(-0.664\)\\\(\scriptstyle[-1.246,\,-0.160]\)} & \shortstack{\(-0.972\)\\\(\scriptstyle[-1.619,\,-0.438]\)} & \shortstack{\(-0.307\)\\\(\scriptstyle[-0.418,\,-0.193]\)} \\
+\addlinespace[1.5pt]
+ES, \(C\) first & \shortstack{\(-0.388\)\\\(\scriptstyle[-0.625,\,-0.162]\)} & \shortstack{\(-0.685\)\\\(\scriptstyle[-0.983,\,-0.414]\)} & \shortstack{\(-0.244\)\\\(\scriptstyle[-0.326,\,-0.166]\)} \\
+\addlinespace[3pt]
+\multicolumn{4}{l}{\textit{Prediction after true reveals}} \\
+ES, \(B\) revealed & \shortstack{\(-0.321\)\\\(\scriptstyle[-1.332,\,0.775]\)} & \shortstack{\(1.863\)\\\(\scriptstyle[0.224,\,3.674]\)} & \shortstack{\(-0.746\)\\\(\scriptstyle[-0.979,\,-0.502]\)} \\
+\addlinespace[1.5pt]
+ES, \(C\) revealed & \shortstack{\(0.030\)\\\(\scriptstyle[-0.455,\,0.560]\)} & \shortstack{\(2.586\)\\\(\scriptstyle[0.894,\,4.601]\)} & \shortstack{\(-0.544\)\\\(\scriptstyle[-0.735,\,-0.358]\)} \\
+\addlinespace[1.5pt]
+CRPS, \(B\) revealed & \shortstack{\(0.364\)\\\(\scriptstyle[-0.597,\,1.439]\)} & \shortstack{\(2.111\)\\\(\scriptstyle[0.797,\,3.574]\)} & \shortstack{\(-0.706\)\\\(\scriptstyle[-0.922,\,-0.479]\)} \\
+\addlinespace[1.5pt]
+CRPS, \(C\) revealed & \shortstack{\(0.752\)\\\(\scriptstyle[0.196,\,1.352]\)} & \shortstack{\(2.872\)\\\(\scriptstyle[1.515,\,4.447]\)} & \shortstack{\(-0.495\)\\\(\scriptstyle[-0.692,\,-0.300]\)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\method reduced both path discrepancies relative to each simple correction. Compared with mean and scale alignment, the reductions were 38.74\% (paired 95\% reduction interval 7.59\%--60.63\%) for sequential-to-direct disagreement and 49.38\% (31.16\%--64.50\%) for between-order disagreement. Mean and scale alignment achieved lower full-vector energy scores in both orders. After a true first-block reveal, its ES and CRPS increased in both directions relative to B0, whereas all four conditional scores decreased with \method.
+
+\subsection{Ablation of Confluence components}
+Table~\ref{tab:ablation} records the component comparisons.
+Removing the spectral reference increased the two discrepancy measures by 2.56 and 6.05 units of \(10^{-6}\) relative to the complete method in the CSDI summary. Removing the kernel directions increased them by 3.76 and 8.84 units. The signs were stable across the paired intervals for these two components. Removing the cross-covariance term reduced the direct discrepancy by 1.08 units while increasing the between-order discrepancy by 1.62 units. This pattern is consistent with a trade-off between the two kernel objectives when the coupled fit has a limited displacement budget.
+
+Deleting the conditional response increased the between-order discrepancy by 3.20 units and had little effect on the direct discrepancy. Deleting the score proxy yielded slightly smaller discrepancies, while paired intervals for its changes in true-reveal scores included zero. These ablations quantify the contribution of components to the fitted map while retaining the shared centre constraint.
+
+We also compared matched-noise replay with an otherwise identical variant using independent replay noise. The fixed subset includes every fifth window with all its masks and checkpoints, totalling 336 tasks. On the CSDI portion, matched replay reduced the directly referenced discrepancy by 58.92 units (95\% interval \([-78.74,-38.13]\) for matched minus independent) and the between-order discrepancy by 100.45 units (\([-148.07,-50.22]\)). All four predictive-score point estimates favoured matched replay, with intervals that crossed zero. This isolates the effect of noise pairing within the replay construction.
+
+\begin{table}[htbp]
+\caption{CSDI component ablations with paired 95\% date-block intervals. Each entry is full Confluence minus the indicated variant. Score changes are relative to the variant. The independent replay comparison uses the fixed every-fifth-window subset.}
+\label{tab:ablation}
+\centering
+\par\noindent\textbf{(a) Path discrepancies (\(\times 10^{-6}\))}\par\smallskip
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrr}
+\toprule
+Variant & \(D_{\mathrm{dir}}\) change & \(D_{\mathrm{ord}}\) change \\
+\midrule
+No spectral reference & \(-2.56\,[-3.21,\,-1.87]\) & \(-6.05\,[-7.78,\,-4.43]\) \\
+No kernel directions & \(-3.76\,[-5.04,\,-2.51]\) & \(-8.84\,[-11.61,\,-5.93]\) \\
+No cross-covariance term & \(+1.08\,[+0.48,\,+1.74]\) & \(-1.62\,[-3.15,\,-0.09]\) \\
+No conditional response & \(+0.03\,[-0.95,\,+0.93]\) & \(-3.20\,[-5.04,\,-1.48]\) \\
+No score proxy & \(+1.39\,[+0.25,\,+2.61]\) & \(+3.39\,[+0.73,\,+6.39]\) \\
+\midrule
+Independent replay noise & \(-58.92\,[-78.74,\,-38.13]\) & \(-100.45\,[-148.07,\,-50.22]\) \\
+\bottomrule
+\end{tabular}
+\par\smallskip\noindent\textbf{(b) Relative score changes (\%)}\par\smallskip
+\footnotesize
+\setlength{\tabcolsep}{2.1pt}
+\begin{tabular}{lrrrr}
+\toprule
+Variant & ES \(B\!\to\!C\) & ES \(C\!\to\!B\) & CRPS \(B\!\to\!C\) & CRPS \(C\!\to\!B\) \\
+\midrule
+No spectral reference & \shortstack[r]{\(-0.005\)\\\([-0.012,\,+0.002]\)} & \shortstack[r]{\(+0.002\)\\\([-0.008,\,+0.012]\)} & \shortstack[r]{\(-0.005\)\\\([-0.012,\,+0.001]\)} & \shortstack[r]{\(+0.005\)\\\([-0.008,\,+0.017]\)} \\
+No kernel directions & \shortstack[r]{\(-0.037\)\\\([-0.069,\,-0.012]\)} & \shortstack[r]{\(-0.007\)\\\([-0.021,\,+0.007]\)} & \shortstack[r]{\(-0.042\)\\\([-0.077,\,-0.015]\)} & \shortstack[r]{\(-0.008\)\\\([-0.022,\,+0.005]\)} \\
+No cross-covariance term & \shortstack[r]{\(+0.003\)\\\([-0.025,\,+0.028]\)} & \shortstack[r]{\(+0.001\)\\\([-0.013,\,+0.015]\)} & \shortstack[r]{\(-0.006\)\\\([-0.035,\,+0.021]\)} & \shortstack[r]{\(-0.001\)\\\([-0.017,\,+0.014]\)} \\
+No conditional response & \shortstack[r]{\(-0.043\)\\\([-0.071,\,-0.014]\)} & \shortstack[r]{\(-0.012\)\\\([-0.031,\,+0.008]\)} & \shortstack[r]{\(-0.046\)\\\([-0.079,\,-0.013]\)} & \shortstack[r]{\(-0.010\)\\\([-0.031,\,+0.010]\)} \\
+No score proxy & \shortstack[r]{\(+0.001\)\\\([-0.021,\,+0.020]\)} & \shortstack[r]{\(+0.006\)\\\([-0.009,\,+0.021]\)} & \shortstack[r]{\(-0.005\)\\\([-0.031,\,+0.017]\)} & \shortstack[r]{\(+0.006\)\\\([-0.010,\,+0.023]\)} \\
+\midrule
+Independent replay noise & \shortstack[r]{\(-0.196\)\\\([-0.395,\,+0.012]\)} & \shortstack[r]{\(-0.179\)\\\([-0.495,\,+0.131]\)} & \shortstack[r]{\(-0.163\)\\\([-0.377,\,+0.087]\)} & \shortstack[r]{\(-0.179\)\\\([-0.518,\,+0.140]\)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Query-level variation and theoretical bounds}
+The two discrepancies both decreased in 1505 of the 1674 paired tasks. Both increased in six tasks, comprising four ETTh1 tasks and two French12 tasks, with the remaining tasks showing mixed changes or ties. Equation~\eqref{eq:descend} certified that both sample discrepancies decreased in 1421 tasks. The shared radius altered the proposed displacement on at least one row or direction in 338 tasks. The task counts describe conditional variation across masks, checkpoints, and dates. A date can contribute multiple tasks. Figure~\ref{fig:task} shows the cumulative distribution of paired changes for each discrepancy.
+
+\begin{figure}[!t]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics[width=\linewidth]{task-discrepancy-cdf.pdf}
+\end{adjustwidth}
+\caption{Empirical cumulative distributions of task-level discrepancies after subtracting B0 from B0 plus Confluence. Negative values indicate improvements. The horizontal axes use a symmetric logarithmic scale with a linear region from \(-100\) to \(100\) in the displayed units. Dots on the zero line mark each dataset's fraction of tasks with a nonpositive change. The two discrepancies decreased together in 1505 of the 1674 tasks.}
+\label{fig:task}
+\end{figure}
+
+\subsection{Energy distance and full-vector predictive scores}
+On the same formal panel, we recomputed both path discrepancies using energy distance, \(2\E\norm{X-Y}-\E\norm{X-X'}-\E\norm{Y-Y'}\), for independent draws from each law \cite{szekelyrizzo}. The paired estimator omitted same-row pairs from all three terms, as in the kernel analysis. Both energy distances decreased in the CSDI summary (Table~\ref{tab:joint-checks}).
+
+We also scored each sequential joint ensemble against the observed pair of blocks. We evaluated the energy score on the full vector and a variogram score with exponent \(1/2\) and equal weights over cross-block coordinate pairs \cite{scheuererhamill}. Both scores decreased in both orders (Table~\ref{tab:joint-checks}).
+
+\begin{table}[htbp]
+\centering
+\caption{Path agreement and full-vector predictive scores in the CSDI evaluation. Entries are signed percentage changes from B0 with paired 95\% date-block bootstrap intervals. Negative values indicate smaller distances or scores.}
+\label{tab:joint-checks}
+\small
+\begin{tabular}{llrr}
+\toprule
+Measure & Comparison or order & Change (\%) & 95\% CI \\
+\midrule
+\multicolumn{4}{l}{\textit{Path agreement}} \\
+Energy distance & Sequential vs.\ direct & \(-33.78\) & \([-54.12,-25.74]\) \\
+ & Between orders & \(-37.63\) & \([-53.80,-29.32]\) \\
+\addlinespace
+\multicolumn{4}{l}{\textit{Full-vector prediction}} \\
+Energy score & \(B\) first & \(-0.307\) & \([-0.418,-0.193]\) \\
+ & \(C\) first & \(-0.247\) & \([-0.329,-0.170]\) \\
+Cross-block variogram score & \(B\) first & \(-0.354\) & \([-0.469,-0.229]\) \\
+ & \(C\) first & \(-0.280\) & \([-0.377,-0.186]\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Sensitivity to the missing fraction}
+We repeated the CSDI comparison at nominal missing fractions of 30\%, 50\%, and 70\% on every tenth test window, starting at the first window of each dataset. The subset comprised 15 French12 and nine ETTh1 windows, with 144 tasks per fraction across both checkpoints and all three mask families. We reused the original samples at 50\% and retained the checkpoint weights, sampling budgets, and correction settings at the other fractions. Actual fractions reflect rounding to whole coordinates, time steps, or channels. Intervals were computed using 10,000 paired circular bootstrap resamples with blocks of two selected dates.
+
+\begin{table}[htbp]
+\centering
+\caption{CSDI sensitivity to the missing fraction. Entries are signed percentage changes from B0 with paired 95\% date-block bootstrap intervals. Negative values indicate smaller discrepancies or scores. The discrepancy changes use equally weighted dataset means. Full-vector energy score changes are averaged across datasets after computing the relative change in each dataset.}
+\label{tab:mask-fraction}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Missing & \(D_{\mathrm{dir}}\) & \(D_{\mathrm{ord}}\) & ES, \(B\) first & ES, \(C\) first \\
+\midrule
+30\% & \shortstack{\(-51.73\)\\\(\scriptstyle[-65.19,-40.44]\)} & \shortstack{\(-52.04\)\\\(\scriptstyle[-63.33,-41.77]\)} & \shortstack{\(-0.334\)\\\(\scriptstyle[-0.650,0.003]\)} & \shortstack{\(-0.317\)\\\(\scriptstyle[-0.612,-0.093]\)} \\
+\addlinespace[2pt]
+50\% & \shortstack{\(-46.02\)\\\(\scriptstyle[-71.30,-33.46]\)} & \shortstack{\(-39.68\)\\\(\scriptstyle[-67.07,-28.84]\)} & \shortstack{\(-0.225\)\\\(\scriptstyle[-0.324,-0.126]\)} & \shortstack{\(-0.264\)\\\(\scriptstyle[-0.434,-0.108]\)} \\
+\addlinespace[2pt]
+70\% & \shortstack{\(-43.49\)\\\(\scriptstyle[-60.26,-31.82]\)} & \shortstack{\(-41.21\)\\\(\scriptstyle[-59.43,-29.18]\)} & \shortstack{\(-0.399\)\\\(\scriptstyle[-0.698,-0.153]\)} & \shortstack{\(-0.155\)\\\(\scriptstyle[-0.365,0.051]\)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both path discrepancies decreased at each missing fraction, and all six pooled paired intervals excluded zero (Table~\ref{tab:mask-fraction}). All six full-vector energy score point estimates decreased. The relative change intervals included zero for the \(B\)-first order at 30\% and the \(C\)-first order at 70\%. These results describe the fixed date subset.
+
+\subsection{Known-law checks of the centre constraint}
+We evaluated the final implementation on five bivariate simulators with 256 independent replicates per setting. The target was a standard-marginal Gaussian with correlation 0.65, with a coordinate-wise exponential transform for the compatible nonlinear case. Each replicate used 32 probe rows and separate ensembles of 256 rows for the two sequential paths and the direct reference drawn from the known law. We used the same three-bandwidth kernel with base bandwidth \(h=2\) across the simulations.
+
+The compatible affine simulator yielded zero displacement in every replicate. A change in conditional scale alone or cross-block correlation alone also yielded zero displacement because the antithetic centre differences vanished. For correlation bias combined with a location shift, correction reduced the mean squared kernel discrepancy from the known law by 33.5\% and the between-order discrepancy by 23.2\%. In the compatible nonlinear simulator, the correction moved samples in every replicate and increased both mean discrepancies. This finite-probe case illustrates the condition for exact preservation in Section~\ref{sec:theory}.
+
+\subsection{Transfer to PriSTI and inference cost}
+Table~\ref{tab:transfer} reports the PriSTI results on AQI36. The sequential-to-direct discrepancy fell by 61.45\% and the between-order discrepancy by 57.86\%. ES decreased by approximately 0.50\% in each direction and CRPS by 0.54\% and 0.68\%. The corresponding discrepancy means changed from 709.88 to 273.67 and from 1599.84 to 674.17 in units of \(10^{-6}\). This experiment applies the same fitting constants to a second model--dataset combination. Gap masking had the largest score reductions on AQI36, with ES decreasing by 1.09\% and 0.97\% and CRPS by 1.06\% and 1.17\% in the two directions. Under channel masking the point estimate for ES after a true \(B\) reveal instead increased by 0.07\%, while the remaining scores decreased by 0.03--0.28\%. The transfer results therefore combine substantial distributional agreement gains with smaller, mask-dependent changes in true-reveal scores.
+
+\begin{table}[htbp]
+\caption{Descriptive PriSTI transfer results on AQI36. Entries are relative reductions (\%) from B0, so positive values favour Confluence. The three masks are applied to the same 80 test windows. The aggregate is computed from the pooled means across masks.}
+\label{tab:transfer}
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Mask & Windows & \(D_{\mathrm{dir}}\) & \(D_{\mathrm{ord}}\) & ES \(B\!\to\!C\) & ES \(C\!\to\!B\) & CRPS \(B\!\to\!C\) & CRPS \(C\!\to\!B\) \\
+\midrule
+Random & 80 & \(79.43\) & \(70.09\) & \(0.22\) & \(0.10\) & \(0.10\) & \(0.10\) \\
+Temporal gap & 80 & \(54.46\) & \(52.79\) & \(1.09\) & \(0.97\) & \(1.06\) & \(1.18\) \\
+Channel & 80 & \(75.72\) & \(68.18\) & \(-0.07\) & \(0.12\) & \(0.03\) & \(0.28\) \\
+\midrule
+\textbf{Aggregate} & 80 & \(61.45\) & \(57.86\) & \(0.50\) & \(0.50\) & \(0.54\) & \(0.68\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In a single-query timing microbenchmark with the model resident on an NVIDIA GeForce RTX 4090, CSDI latency increased from 0.34--0.36 s to 1.39--1.42 s across four checkpoints. PriSTI latency increased from 2.09 s to 6.44 s. These are medians of three alternating timed pairs per checkpoint after a warm-up pair, for one fixed random mask and true-\(B\) reveal on a validation window. The \method times include 96 additional diffusion trajectories, the coupled fit, and the application. Peak allocated GPU memory increased by less than 1 MiB in these runs. The measurements describe the latency of that single-query workload (Table~\ref{tab:timing}).
+
+\begin{table}[htbp]
+\caption{Single-query inference cost on the five frozen checkpoints. Latency is the median of three alternating timed pairs after warm-up. Latency, peak allocated GPU memory, and trajectory counts are displayed as B0 / Confluence.}
+\label{tab:timing}
+\centering
+\small
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{llrrrr}
+\toprule
+Dataset & Checkpoint & Latency (s) & Peak GPU allocation (MiB) & Trajectories & Diffusion steps \\
+\midrule
+French12 & \texttt{fr0} & \(0.357 \,/\, 1.409\) & \(220.17 \,/\, 220.36\) & \(128 \,/\, 224\) & 50 \\
+ & \texttt{fr1} & \(0.340 \,/\, 1.389\) & \(220.17 \,/\, 220.36\) & \(128 \,/\, 224\) & 50 \\
+ETTh1 & \texttt{ett0} & \(0.343 \,/\, 1.386\) & \(196.93 \,/\, 197.04\) & \(128 \,/\, 224\) & 50 \\
+ & \texttt{ett1} & \(0.349 \,/\, 1.422\) & \(196.93 \,/\, 197.04\) & \(128 \,/\, 224\) & 50 \\
+AQI36 & \texttt{aq} & \(2.095 \,/\, 6.440\) & \(469.77 \,/\, 470.40\) & \(64 \,/\, 160\) & 100 \\
+\bottomrule
+\end{tabular}
+\end{table}

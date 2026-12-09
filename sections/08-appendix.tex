@@ -1,0 +1,50 @@
+\section{Implementation and Reproducibility Details}
+\label{app:details}
+\subsection{Quartet averaging and the replay estimand}
+For identically distributed independent symmetric streams \(U,V\), exchange and simultaneous sign reversal generate a four-element group preserving their joint law. For a scalar projection \(f(U,V)\) of the residual in Equation~\eqref{eq:replay}, let \(\mathcal A f\) be its group average. The invariance of the input law makes \(\mathcal A\) self-adjoint on \(L^2\). Averaging twice gives \(\mathcal A^2=\mathcal A\), so
+\begin{equation}
+ \operatorname{Var}(f)=\operatorname{Var}(\mathcal A f)
+                       +\E\{f-\mathcal A f\}^2 .
+\end{equation}
+The identity compares the quartet average with a single row. At equal row count, the variance relative to four independent rows also depends on the sum of the within-quartet pairwise covariances. For estimation and shrinkage, \method treats the eight quartet means as the eight independent observations.
+
+\subsection{Probe normalization and reference coefficients}
+Within a direction, write \(w_i,x_i,y_i\) for reveal, replay, and direct outputs, respectively. Let \(\bar x_g\) be the mean of the four replay rows in quartet \(g\), and \(N=4G\). For the scale reference, the trace estimate combines within- and between-group variance,
+\begin{equation}
+ T(x)=\frac1N\sum_{g=1}^G \sum_{i\in g}\norm{x_i-\bar x_g}^2
+       +\frac1{G-1}\sum_{g=1}^G\norm{\bar x_g-\bar x}^2.
+\end{equation}
+The base scale increment is
+\begin{equation}
+ a^0=\tfrac23\left(\sqrt{T(y)/\max(T(x),10^{-12})}-1\right).
+\end{equation}
+For the standardization of the response, kernel, and displacement terms, the implementation uses ordinary row variances with denominator \(N\). The band boundaries in the compressed graph Laplacian are \(10^{-7},0.16,0.64,2.0\), with eigenvalues rounded to ten decimals before band assignment. Empty bands are omitted. The isotonic weights are \(\max(\norm{\bar\delta_j}^2,10^{-24})\). Bands are ordered by increasing eigenvalue.
+
+To initialize the kernel directions, use a pilot completion \(x+\ell_{\rm pilot}+a^0(x-\bar x)\). The pilot location \(\ell_{\rm pilot}\) is obtained by applying quartet-based linear shrinkage separately to the time-label means of \(y-x\) and their residuals. Each component with mean \(m\) and covariance trace \(v\) over the quartet means is multiplied by \([1-v/(G\max(\norm m^2,10^{-16}))]_+\). The combined result is projected onto the ball of radius \(0.05s_x\). The application map uses the fitted spectral location from Section~\ref{sec:method}.
+
+\subsection{Local operators and linear solve}
+For fitted direction \(d\), let \(E_d,F_d\) denote the first- and second-block orthonormal probe bases. The construction uses thin factorization of the standardized reveal and complementary probe residual vectors. In the first-block basis the standardized reveal Gram matrix is diagonal, with diagonal denoted by \(a_i\) for the \(B\)-first direction and \(b_j\) for the \(C\)-first direction. Define row matrices \(U=(w-\bar w)E_d/s_w\), \(X=(x-\bar x)F_d/s_y\), and \(Y=(y-\bar y)F_d/s_y\) for each direction. Let \(O_{ij}=1\) for distinct quartets and zero otherwise, and set \(J=I-O/28\). The direction's control-adjusted cross-product proxy is \(U^\top J(X-Y)/N\). Use \(C_P\) and \(C_R\) for these two matrices, transposing the \(C\)-first one to align the coordinates. Then
+\begin{equation}
+ D_0=(1+a_P^0)C_P-(1+a_R^0)C_R,\qquad
+ (Hz)_{ij}
+   =a_i (M_P)_{ij}-b_j (M_R)_{ij}
+      +z_{s,P}(C_P)_{ij}-z_{s,R}(C_R)_{ij},
+\end{equation}
+where \(M_P,M_R\) are the fitted response increments in the normalized bases with common \(B\)-by-\(C\) orientation, and \(z_{s,P},z_{s,R}\) are the two scale increments.
+
+For two pilot ensembles \(A,B\), the force used at row \(i\) is
+\begin{equation}
+ \mathcal F_i(A,B)=\frac1{28}\sum_j O_{ij}
+       \left(1+\frac{\norm{A_i-B_j}^2}{h_{\mathrm{fit}}^2}\right)^{-3/2}(B_j-A_i).
+\end{equation}
+Here \(h_{\mathrm{fit}}^2\) is the sum of ordinary coordinate variances of the direct probes. Each kernel observation uses a self-force minus a cross-force, restricted to the coordinates that can move and divided by \(s_y\). Averaging its products against the location, normalized replay, and normalized reveal coordinates supplies the three rows of \(L\). The \(P\)--\(Q\) and \(R\)--\(Q\) rows each involve one moving block, and the \(P\)--\(R\) row involves both.
+
+For the score term, construct pseudo-score derivatives for each probe row as a pseudo-outcome, using the 28 forecasts in the remaining seven quartets. The dispersion term uses pairs from distinct remaining quartets. The two distance functions used in the fit are Euclidean and city-block distance. Standardize the derivatives by the respective average baseline scores with denominator floor \(10^{-12}\). For each direction, concatenate the resulting 64 derivatives and evaluate them at the reference proposal to obtain \(a_{\mathrm{score}}\). The pooling weights are proportional to its positive part, with normalization \(8\max(\|\pos{a_{\mathrm{score}}}\|,10^{-20})\). Contracting the derivatives with these weights supplies \(c_d\) and \(g_d\) in Equation~\eqref{eq:fit}. The fitted location and response parts of the score directions are projected into the observable span using a relative singular-value tolerance of \(10^{-10}\).
+
+The diagonal location weights in \(W\) are one. The scale weights are \(1.5\) times the squared Frobenius norm of \(X\) divided by \(N\), and the response weights are the corresponding reveal Gram eigenvalues plus \(\tau=0.25\). The remaining constants are \(\gamma=4\), \(\alpha=1/8\), \(\eta=0.45\), \(\beta=0.0025\), \(\lambda=2\), and \(\varepsilon=0.025\). For a proposed active set, differentiate the two active score penalties and solve the resulting quadratic stationarity system. Acceptance requires nonnegative slack for the active terms and nonpositive slack for the inactive terms up to numerical tolerance. Eliminating the coefficient variables uses the diagonal part of \(I/\gamma+HW^{-1}H^*\) and two scale directions. The remaining linear system has dimension five because there are three kernel terms and two score terms.
+
+\subsection{Evaluation inputs and reproducibility}
+The French12 and ETTh1 checkpoints originate from separate existing fits for each dataset. For French12 the archived validation selections correspond to 5000 and 15000 steps. The ETTh1 selections correspond to 8000 and 10000 steps. These are fixed input checkpoints for the evaluation. Within a dataset, all dates use the same fitting and scoring definitions. Mask and bandwidth draws have checkpoint-shared seeds. Evaluation, probes, and true-reveal forecasts have separately derived random streams. The bootstrap seed is 20261208 for the full panel and 20261209 for the every-fifth-window ablation subset, with subset block lengths of two dates on each CSDI dataset and one on AQI36.
+
+Formal scoring and aggregation used NumPy 1.26.3, SciPy 1.13.1, and pandas 2.1.4. Diffusion simulation used PyTorch 2.1.2 with CUDA 12.1. The archived paired results contain per-direction scores and discrepancies under the date, mask, and checkpoint keys. The date index is the resampling unit, with any repeated checkpoint or mask appearing at the same date carried along with the corresponding sampled block.
+

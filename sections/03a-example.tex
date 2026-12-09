@@ -1,0 +1,13 @@
+\subsection{A two-block example}
+To illustrate the role of the joint law, consider two scalar target coordinates whose direct law is a centred bivariate normal with unit variances and correlation \(\rho\). Take independent standard normals \(Z_1,Z_2\). If the \(B\)-first sampler returns
+\[
+ (B,C)=\bigl(Z_1,\ aZ_1+\sqrt{1-a^2}\,Z_2\bigr)
+\]
+and the \(C\)-first sampler returns
+\[
+ (B,C)=\bigl(bZ_1+\sqrt{1-b^2}\,Z_2,\ Z_1\bigr),
+\]
+the three laws have identical coordinate marginals for any \(\rho,a,b\in(-1,1)\). Their cross-covariances are \(\rho,a,b\). A marginal score applied to model-generated completions alone does not distinguish these laws. A characteristic kernel on the joint pair can distinguish them whenever the correlations differ.
+
+The two disagreement measures isolate distinct departures. For \(a=b\ne\rho\), the two sequential laws agree with each other while both depart from the direct law. For \(a=\rho\ne b\), one sequential route agrees with the direct law and the second accounts for the entire between-order discrepancy. In real windows \(B\) and \(C\) comprise many coordinates, so a common mean or cross-covariance is only a partial description of the difference.
+
