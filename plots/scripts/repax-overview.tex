@@ -1,0 +1,171 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,graphicx}
+\usepackage{tgheros}
+\usepackage[scaled=.92]{beramono}
+\usetikzlibrary{arrows.meta,calc,shadows}
+\definecolor{btInk}{HTML}{2E2D2D}
+\definecolor{btFrame}{HTML}{EFF0F0}
+\definecolor{btPaper}{HTML}{F4F5F5}
+\definecolor{btLeader}{HTML}{9F9FA1}
+\definecolor{sampleInk}{HTML}{465366}
+\definecolor{replayInk}{HTML}{7E4664}
+\definecolor{fitInk}{HTML}{345F6C}
+\definecolor{capInk}{HTML}{5B6740}
+\definecolor{updateInk}{HTML}{955330}
+\definecolor{btReplay}{HTML}{DD9DC0}
+\definecolor{btSpectral}{HTML}{FCD8B3}
+\definecolor{btFit}{HTML}{B1E0EF}
+\definecolor{btUpdate}{HTML}{EC8B5D}
+\definecolor{btCap}{HTML}{E7EABA}
+\definecolor{btSampler}{HTML}{CFD6E8}
+\definecolor{btAux}{HTML}{DCE0E5}
+
+\newcommand{\plate}[4]{%
+  \path[fill=black!6,rounded corners=2.2pt] (#1+.54,#2-.85) rectangle (#3+1.17,#4-.28);
+  \path[fill=black!12,rounded corners=1.8pt] (#1+.51,#2-.55) rectangle (#3+.82,#4-.34);
+  \path[frame,fill=btPaper] (#1,#2) rectangle (#3,#4);
+  \draw[insetline] (#1+.48,#2+.48) rectangle (#3-.48,#4-.48);
+}
+\begin{document}
+\begin{tikzpicture}[
+    x=1mm,y=1mm,>=stealth,
+    every node/.style={inner sep=1pt,outer sep=0pt,align=center,
+      text=btInk,font=\sffamily\fontsize{7.25}{8.15}\selectfont},
+    title/.style={anchor=west,inner xsep=0pt,font=\sffamily\bfseries\fontsize{7.95}{9.1}\selectfont},
+    headline/.style={font=\sffamily\bfseries\fontsize{8.55}{9.5}\selectfont},
+    legend/.style={font=\sffamily\fontsize{6.7}{7.5}\selectfont},
+    frame/.style={draw=btInk,line width=.92pt,rounded corners=1.7pt},
+    insetline/.style={draw=black!19,line width=.37pt,rounded corners=1.25pt},
+    boxshadow/.style={drop shadow={shadow xshift=.7pt,shadow yshift=-.85pt,
+      fill=black,draw=none,opacity=.2}},
+    blockface/.style={draw=black!75,rounded corners=2.25pt,line width=.63pt,boxshadow},
+    blocktype/.style={font=\ttfamily\bfseries\fontsize{6.95}{8.1}\selectfont},
+    leader/.style={draw=btLeader,line width=.67pt,dash pattern=on 2.7pt off 2.2pt},
+    flow/.style={draw=btInk,line width=.74pt,-{Stealth[length=5.3pt,width=4.4pt]}},
+    evidence/.style={draw=replayInk,line width=.74pt,
+      -{Latex[open,length=5.7pt,width=4.2pt]},rounded corners=2pt},
+    parameters/.style={draw=fitInk,line width=.9pt,-{Latex[length=5.5pt,width=4.1pt]},rounded corners=2.1pt},
+    sample/.style={draw=sampleInk,line width=.94pt,-{Stealth[length=6pt,width=4.5pt]},rounded corners=4pt},
+    updateflow/.style={draw=updateInk,line width=.93pt,-{Stealth[length=6pt,width=4.4pt]}},
+    radius/.style={draw=capInk,line width=.75pt,
+      dash pattern=on 2.1pt off 1.35pt,-{Latex[open,length=5pt,width=3.6pt]},rounded corners=2.6pt},
+    wire/.style={draw=btInk,line width=.68pt,rounded corners=2pt},
+    op/.style={blockface,blocktype,text width=28mm,inner xsep=1.5pt,
+      minimum height=7.2mm,fill=white},
+    term/.style={draw=btInk!63,rounded corners=1.55pt,line width=.52pt,
+      minimum height=5.5mm,inner xsep=2.7pt,font=\sffamily\fontsize{7.0}{8.0}\selectfont},
+    mini/.style={blockface,blocktype,minimum width=28mm,minimum height=5.8mm},
+    cell/.style={blockface,rounded corners=1.25pt,line width=.55pt,
+      minimum width=6.3mm,minimum height=5.2mm},
+    boldop/.style={blocktype}
+]
+
+% Slim central enclosure and paired callout guides.
+\path[fill=black!9,rounded corners=2.0pt] (60.67,11.05) rectangle (105.0,100.62);
+\path[fill=black!15,rounded corners=1.85pt] (60.56,11.58) rectangle (104.64,100.78);
+\path[frame,fill=btFrame] (60,12) rectangle (104,101);
+\draw[insetline] (60.53,12.54) rectangle (103.46,100.46);
+\draw[leader] (52,92) -- (65.5,79.4) (52,72) -- (65.5,72.6);
+\draw[leader] (52,43) -- (65.5,37.4) (52,18) -- (65.5,30.6);
+\draw[leader] (112,97) -- (95.5,93.4) (112,77) -- (95.5,86.6);
+\draw[leader] (112,49) -- (95.0,65.4) (112,24) -- (95.0,58.6);
+
+\plate{1}{65}{52}{106}
+\plate{1}{4}{52}{56}
+\plate{112}{65}{163}{106}
+\plate{112}{4}{163}{56}
+
+% Central vertical flow. The right return path carries samples, and the
+% left dashed branch carries the centre-based radius to the projection.
+\node[op,fill=btSampler] (sampler) at (80.5,20) {Frozen sampler};
+\node[op,fill=btReplay,boldop] (replay) at (80.5,34) {Cross-row replay};
+\node[op,fill=btSpectral] (spectral) at (80.5,48) {Spectral reference};
+\node[op,fill=btFit,boldop] (fit) at (80.5,62) {Coupled fit};
+\node[op,fill=btUpdate] (update) at (80.5,76) {Second-block proposal};
+\node[op,fill=btCap] (cap) at (80.5,90) {Shared radius cap};
+\node[headline,anchor=west] at (63,97.8) {Repax};
+
+\node[anchor=north] (input) at (80.5,5) {Observed context and targets \(B,C\)};
+\draw[flow] (input.north) -- (sampler.south);
+\draw[evidence] (sampler.north) -- (replay.south)
+  node[midway,right,legend,text=replayInk,xshift=.8mm] {Probe draws};
+\draw[evidence] (replay.north) -- (spectral.south);
+\draw[parameters] (spectral.north) -- (fit.south);
+\draw[parameters] (fit.north) -- (update.south)
+  node[midway,right,legend,text=fitInk,xshift=.8mm] {Fitted maps};
+\draw[updateflow] (update.north) -- (cap.south);
+\draw[radius] (replay.west) -- (62.6,34) -- (62.6,90) -- (cap.west);
+\node[legend,text=capInk,fill=btFrame,inner sep=1pt] at (62.6,66.0) {\(r\)};
+\draw[sample] (sampler.east) -- (100.1,20) -- (100.1,76) -- (update.east);
+\node[legend,text=sampleInk,fill=btFrame,rotate=90,inner sep=.64mm]
+    at (100.1,43.5) {Fresh sequential draws \(P,R\)};
+\node[anchor=south] (output) at (84,108) {Corrected joint outputs \(P^\star,\ R^\star\)};
+\draw[flow] (84,93.6) -- (output.south);
+
+
+% Top-left inset: the primary paired comparison across real test windows.
+\node[title] at (1.0,109.4) {a\quad Path disagreement on real data};
+
+\node[inner sep=0pt] at (26.5,86.65)
+  {\includegraphics[width=47.3mm]{overview-inset.pdf}};
+\node[legend] at (26.5,67.9) {French12 + ETTh1 \quad 239 test windows};
+
+% Bottom-left inset. Cross-arrows carry first reveals between paired rows.
+\node[title] at (1.0,59.5) {b\quad Cross-row noise replay};
+\path[blockface,fill=btReplay]
+  (4.3,42.1) rectangle (48.4,47.3);
+\node[legend] at (13,44.8) {Stream};
+\node[legend] at (29.5,44.8) {First reveal};
+\node[legend] at (43.0,44.8) {Reuse};
+\path[fill=btReplay!37,rounded corners=.8pt] (5.6,27.7) rectangle (48.2,39.9);
+\path[fill=btReplay!37,rounded corners=.8pt] (5.6,15.3) rectangle (48.2,27.45);
+\foreach \y/\x/\w in {37/U/V,30.8/V/U,24.6/-U/-V,18.4/-V/-U}{
+  \node at (13,\y) {\(\x\)};
+  \node[text=replayInk] at (29.5,\y) {\(W_d(\w)\)};
+  \node at (43.0,\y) {\(\x\)};
+}
+\draw[evidence] (17,36.7) to[bend left=14] (23.8,31.2);
+\draw[evidence] (17,31.0) to[bend right=14] (23.8,36.6);
+\draw[evidence] (17,24.3) to[bend left=14] (23.8,18.8);
+\draw[evidence] (17,18.6) to[bend right=14] (23.8,24.2);
+\node[legend] at (26.5,11.0) {One of eight antithetic quartets};
+\node[legend,text=btInk!68] at (26.5,7.7) {Each replay uses its own row's stream.};
+
+% Top-right inset. The same radius applies to both displacement proposals.
+\node[title] at (112.0,109.4) {c\quad Shared radius cap};
+\coordinate (origin) at (127.8,86.2);
+\coordinate (projected) at ($(origin)+(36:8.5mm)$);
+\coordinate (proposed) at ($(origin)+(36:16.2mm)$);
+\path[fill=btCap,draw=capInk,line width=.74pt] (origin) circle (8.5mm);
+\draw[draw=btInk!47,line width=.63pt,dash pattern=on 2.4pt off 1.8pt] (origin) -- (proposed);
+\draw[draw=capInk,line width=1.05pt,-{Stealth[length=6.0pt,width=4.6pt]}] (origin) -- (projected);
+\fill[capInk] (origin) circle (.56mm);
+\fill[white,draw=btInk!75,line width=.55pt] (proposed) circle (.92mm);
+\draw[capInk,line width=.5pt] (origin) -- ++(-8.5,0);
+\node[legend,text=capInk] at (123.7,83.55) {\(r\)};
+\node[anchor=west,legend] at (142.8,95.7) {Proposed \(u_0\)};
+\draw[capInk,line width=.41pt] (projected) -- (138.2,86.6);
+\node[anchor=west,legend,text=capInk] at (139.1,86.6) {Applied \(u^\star\)};
+\path[blockface,fill=btCap!68] (116.8,68.3) rectangle (158.3,75.3);
+\node at (137.5,71.8) {\(r=\lVert\bar d\rVert_2\), \quad \(u^\star=\Pi_r(u_0)\)};
+
+% Bottom-right inset. The three terms feed one joint fit and two maps.
+\node[title] at (112.0,59.5) {d\quad Fit both reveal orders};
+\node[mini,fill=btSpectral,minimum width=30mm] (locationInset) at (137.5,44.1) {Spectral reference};
+\node[term,fill=white] (kernel) at (120.5,32.6) {Kernel};
+\node[term,fill=white] (moment) at (137.5,32.6) {Covariance};
+\node[term,fill=white] (score) at (154.5,32.6) {Score};
+\node[mini,fill=btFit,boldop] (fitInset) at (137.5,21.2) {Coupled fit};
+% A separate edge marks the anchor of the fit.
+\draw[parameters] (127.2,41.2) -- (127.2,38.9) -- (113.7,38.9)
+  -- (113.7,21.2) -- (fitInset.west);
+\draw[parameters] (kernel.south) to[out=-90,in=170] ($(fitInset.north west)+(6mm,0)$);
+\draw[parameters] (moment.south) -- (fitInset.north);
+\draw[parameters] (score.south) to[out=-90,in=10] ($(fitInset.north east)+(-6mm,0)$);
+\node[term,fill=btFit!48,draw=fitInk,text=fitInk] (pmap) at (126.4,9.2) {\(B\to C\) map};
+\node[term,fill=btFit!48,draw=fitInk,text=fitInk] (rmap) at (148.6,9.2) {\(C\to B\) map};
+\draw[parameters] (fitInset.south) to[out=-90,in=90] (pmap.north);
+\draw[parameters] (fitInset.south) to[out=-90,in=90] (rmap.north);
+\end{tikzpicture}
+\end{document}
